@@ -1,0 +1,941 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src https://api.martllm.com https://martllm.com; img-src data:; base-uri 'none'; form-action 'none'" />
+    <meta property="og:title" content="Model Arena — Prompt Cost Tester" />
+    <meta property="og:description" content="Run one prompt across several AI models side by side. Compare output, latency, tokens and live cost. Pay from your own MartLLM balance." />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0b0e11" />
+    <meta property="og:image" content="https://modelarena.duckdns.org/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Model Arena — Prompt Cost Tester" />
+    <meta name="twitter:description" content="Run one prompt across several AI models side by side. Compare output, latency, tokens and live cost." />
+    <meta name="twitter:image" content="https://modelarena.duckdns.org/og.png" />
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Model Arena — Prompt Cost Tester","url":"https://modelarena.duckdns.org/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Run one prompt across several AI models side by side and compare output, latency, tokens and estimated live cost. Pay from your own MartLLM balance; connected requests include a 20% app fee."}</script>
+    <link rel="icon" href="data:," />
+    <title>Model Arena — Prompt Cost Tester</title>
+    <link rel="canonical" href="https://modelarena.duckdns.org/" />
+    <meta property="og:url" content="https://modelarena.duckdns.org/" />
+    <meta name="description" content="Run one prompt across several AI models side by side. Compare output, latency, tokens and live cost. Pay from your own MartLLM balance." />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      :focus-visible { outline: 2px solid var(--accent, #2fd48c); outline-offset: 2px; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root {
+        --bg: #0b0e11;
+        --bg-2: #10151a;
+        --panel: #12181f;
+        --panel-2: #161e27;
+        --line: #232e3a;
+        --line-soft: #1a232e;
+        --ink: #e8eef4;
+        --ink-2: #9fb0c0;
+        --ink-3: #64788c;
+        --accent: #2fd48c;
+        --accent-ink: #06281a;
+        --amber: #f0b44a;
+        --red: #f26d6d;
+        --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      [hidden] { display: none !important; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+      /* ---------- top bar ---------- */
+      .topbar {
+        border-bottom: 1px solid var(--line-soft);
+        background: rgba(11, 14, 17, 0.92);
+        position: sticky; top: 0; z-index: 20;
+        backdrop-filter: blur(8px);
+      }
+      .topbar-in {
+        display: flex; align-items: center; gap: 14px;
+        min-height: 56px; flex-wrap: wrap; padding-top: 6px; padding-bottom: 6px;
+      }
+      .wordmark { font-family: var(--mono); font-weight: 700; font-size: 16px; letter-spacing: -0.01em; }
+      .wordmark .slash { color: var(--accent); }
+      .topbar .spacer { flex: 1; }
+      .conn-state { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); flex: none; }
+      .dot.on { background: var(--accent); box-shadow: 0 0 0 3px rgba(47, 212, 140, 0.18); }
+
+      /* ---------- buttons ---------- */
+      .btn {
+        appearance: none; border: 1px solid var(--line); background: var(--panel-2);
+        color: var(--ink); font: 600 14.5px var(--sans);
+        padding: 10px 18px; border-radius: 8px; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+        min-height: 44px;
+      }
+      .btn:hover { border-color: #33465a; }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .btn-primary:hover { background: #45e09c; border-color: #45e09c; }
+      .btn-sm { padding: 7px 13px; min-height: 38px; font-size: 13.5px; }
+      .btn-ghost { background: transparent; }
+
+      /* ---------- hero ---------- */
+      .hero { padding: 52px 0 34px; }
+      .hero h1 {
+        font-size: clamp(30px, 5.4vw, 46px);
+        line-height: 1.12; margin: 0 0 14px; letter-spacing: -0.02em; font-weight: 750;
+        max-width: 760px;
+      }
+      .hero h1 .hl { color: var(--accent); }
+      .hero p.lede { font-size: 17.5px; color: var(--ink-2); max-width: 680px; margin: 0 0 22px; }
+      .fee-line {
+        display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px;
+      }
+      .chip {
+        font-family: var(--mono); font-size: 12.5px; color: var(--ink-2);
+        border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px;
+        background: var(--bg-2);
+      }
+      .chip b { color: var(--ink); font-weight: 600; }
+      .chip.fee { border-color: rgba(240, 180, 74, 0.45); color: var(--amber); }
+      .chip.fee b { color: var(--amber); }
+      .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+      .notice {
+        margin-top: 16px; max-width: 640px; font-size: 14.5px;
+        border: 1px solid rgba(240, 180, 74, 0.4); background: rgba(240, 180, 74, 0.07);
+        color: #f3d9a8; border-radius: 10px; padding: 12px 16px; display: none;
+      }
+      .notice.show { display: block; }
+      .notice.err { border-color: rgba(242, 109, 109, 0.45); background: rgba(242, 109, 109, 0.07); color: #f6c1c1; }
+      .notice.ok { border-color: rgba(47, 212, 140, 0.45); background: rgba(47, 212, 140, 0.07); color: #b9ecd4; }
+
+      .paste-box { margin-top: 18px; max-width: 640px; display: none; }
+      .paste-box.show { display: block; }
+      .paste-box label { font-size: 13.5px; color: var(--ink-2); display: block; margin-bottom: 8px; }
+      .paste-row { display: flex; gap: 10px; flex-wrap: wrap; }
+      .paste-row input {
+        flex: 1 1 280px; background: var(--bg-2); border: 1px solid var(--line);
+        border-radius: 8px; color: var(--ink); padding: 11px 14px;
+        font-family: var(--mono); font-size: 13.5px; min-height: 44px;
+      }
+      .paste-row input:focus, .search:focus, textarea:focus { outline: 2px solid rgba(47, 212, 140, 0.55); outline-offset: 1px; border-color: var(--accent); }
+
+      /* ---------- sections ---------- */
+      section.step { padding: 30px 0 8px; }
+      .step-head { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+      .step-num {
+        font-family: var(--mono); font-size: 13px; color: var(--accent);
+        border: 1px solid rgba(47, 212, 140, 0.4); border-radius: 6px; padding: 2px 8px;
+      }
+      .step-head h2 { font-size: 21px; margin: 0; letter-spacing: -0.01em; }
+      .step-head .hint { color: var(--ink-3); font-size: 13.5px; font-family: var(--mono); }
+      .step-sub { color: var(--ink-2); font-size: 14.5px; margin: 4px 0 18px; max-width: 720px; }
+
+      /* ---------- model picker ---------- */
+      .picker-tools { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+      .search {
+        flex: 1 1 260px; background: var(--bg-2); border: 1px solid var(--line);
+        border-radius: 8px; color: var(--ink); padding: 11px 14px; font-size: 15px; min-height: 44px;
+      }
+      .sel-count { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+      .sel-count b { color: var(--accent); }
+      .price-note { font-size: 12.5px; color: var(--ink-3); font-family: var(--mono); }
+      .model-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 10px; max-height: 430px; overflow-y: auto; padding: 2px;
+        scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+      }
+      .model-card {
+        text-align: left; appearance: none; cursor: pointer; width: 100%;
+        background: var(--panel); border: 1px solid var(--line-soft); border-radius: 10px;
+        padding: 13px 15px; color: var(--ink); font-family: var(--sans);
+        display: flex; flex-direction: column; gap: 5px; min-height: 44px;
+      }
+      .model-card:hover { border-color: #33465a; }
+      .model-card.selected { border-color: var(--accent); background: rgba(47, 212, 140, 0.06); }
+      .model-card .m-top { display: flex; align-items: center; gap: 9px; }
+      .model-card .check {
+        width: 18px; height: 18px; border-radius: 5px; flex: none;
+        border: 1.5px solid var(--ink-3); display: grid; place-items: center;
+        font-size: 12px; color: var(--accent-ink); font-weight: 800;
+      }
+      .model-card.selected .check { background: var(--accent); border-color: var(--accent); }
+      .model-card .m-name { font-weight: 650; font-size: 15px; line-height: 1.3; }
+      .model-card .m-id { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); word-break: break-all; }
+      .model-card .m-price { font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+      .model-card .m-price b { color: var(--ink); font-weight: 600; }
+      .discount {
+        font-family: var(--mono); font-size: 11px; color: var(--accent);
+        border: 1px solid rgba(47, 212, 140, 0.4); border-radius: 999px; padding: 1px 7px;
+        margin-left: auto; flex: none;
+      }
+      .picker-empty { color: var(--ink-3); font-size: 14.5px; padding: 22px 4px; }
+
+      /* ---------- prompt ---------- */
+      textarea {
+        width: 100%; min-height: 130px; resize: vertical;
+        background: var(--bg-2); border: 1px solid var(--line); border-radius: 10px;
+        color: var(--ink); padding: 15px 16px; font: 15.5px/1.6 var(--sans);
+      }
+      .run-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-top: 14px; }
+      .run-note { font-size: 13.5px; color: var(--ink-3); font-family: var(--mono); }
+      .btn-run { font-size: 16px; padding: 13px 30px; min-height: 50px; }
+
+      /* ---------- results ---------- */
+      .summary-strip {
+        display: none; flex-wrap: wrap; gap: 10px; margin: 26px 0 14px;
+      }
+      .summary-strip.show { display: flex; }
+      .summary-item {
+        font-family: var(--mono); font-size: 13px; color: var(--ink-2);
+        background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+        padding: 9px 14px;
+      }
+      .summary-item b { color: var(--accent); font-weight: 650; }
+      .results-grid {
+        display: grid; gap: 14px; margin-bottom: 10px;
+        grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+      }
+      .result-card {
+        background: var(--panel); border: 1px solid var(--line-soft); border-radius: 12px;
+        padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0;
+      }
+      .result-card.winner { border-color: rgba(47, 212, 140, 0.55); }
+      .r-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .r-name { font-weight: 700; font-size: 16.5px; }
+      .r-id { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); word-break: break-all; }
+      .r-badges { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+      .r-badge {
+        font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.02em;
+        color: var(--accent-ink); background: var(--accent); border-radius: 999px; padding: 2px 9px;
+      }
+      .r-output {
+        white-space: pre-wrap; word-break: break-word; font-size: 15px; line-height: 1.65;
+        color: var(--ink); flex: 1;
+      }
+      .r-output.dim { color: var(--ink-3); font-family: var(--mono); font-size: 13.5px; }
+      .r-error {
+        border: 1px solid rgba(242, 109, 109, 0.4); background: rgba(242, 109, 109, 0.06);
+        border-radius: 9px; padding: 12px 14px; font-size: 14px; color: #f3caca;
+      }
+      .r-error .code { font-family: var(--mono); font-size: 12px; color: var(--red); display: block; margin-bottom: 4px; }
+      .r-stats {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+        border-top: 1px solid var(--line-soft); padding-top: 13px;
+      }
+      .stat .k { font-family: var(--mono); font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-3); }
+      .stat .v { font-family: var(--mono); font-size: 15px; font-weight: 650; margin-top: 2px; }
+      .stat .v small { font-size: 11px; color: var(--ink-3); font-weight: 400; }
+      .spinner {
+        width: 16px; height: 16px; border-radius: 50%; flex: none;
+        border: 2px solid var(--line); border-top-color: var(--accent);
+        animation: spin 0.8s linear infinite; display: inline-block; vertical-align: -3px;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) {
+        .spinner { animation-duration: 2.4s; }
+        html { scroll-behavior: auto; }
+      }
+
+      /* ---------- how / privacy ---------- */
+      .info { padding: 44px 0 10px; }
+      .info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr)); gap: 26px; }
+      .info h3 { font-size: 16px; margin: 0 0 8px; }
+      .info p, .info li { color: var(--ink-2); font-size: 14.5px; }
+      .info p { margin: 0 0 10px; }
+      .info ul { margin: 0; padding-left: 18px; }
+      .info li { margin-bottom: 6px; }
+      .info .mono { font-family: var(--mono); font-size: 13px; }
+
+      footer {
+        border-top: 1px solid var(--line-soft); margin-top: 44px;
+        padding: 24px 0 40px; color: var(--ink-3); font-size: 13.5px;
+      }
+      footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center; }
+      footer .spacer { flex: 1; }
+
+      @media (max-width: 560px) {
+        .hero { padding-top: 34px; }
+        .r-stats { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+        .stat .v { font-size: 13.5px; }
+        .btn-run { width: 100%; }
+        .run-note { width: 100%; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-in">
+        <span class="wordmark">model<span class="slash">/</span>arena</span>
+        <span class="spacer"></span>
+        <span class="conn-state"><span class="dot" id="connDot"></span><span id="connText">Not connected</span></span>
+        <button class="btn btn-sm btn-ghost" id="disconnectBtn" hidden>Disconnect</button>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="hero">
+        <h1>One prompt. Several models. <span class="hl">Real prices.</span></h1>
+        <p class="lede">
+          Run the same prompt across 2–5 AI models side by side and compare the output,
+          latency, token usage and live cost of each — before you commit your app to one.
+        </p>
+        <div class="fee-line">
+          <span class="chip">You pay from <b>your own MartLLM balance</b></span>
+          <span class="chip fee">Pricing: <b>MartLLM prices + 20% app fee</b></span>
+          <span class="chip">No account with us</span>
+          <span class="chip">Nothing stored server-side</span>
+        </div>
+        <div class="hero-actions">
+          <button class="btn btn-primary" id="connectBtn">Connect MartLLM</button>
+          <button class="btn btn-ghost" id="pasteToggle" aria-expanded="false">Paste your own MartLLM API key</button>
+        </div>
+        <div class="notice" id="heroNotice" role="status"></div>
+        <div class="paste-box" id="pasteBox">
+          <label for="keyInput">MartLLM API key (starts with <span style="font-family:var(--mono)">ull_</span>). It stays in your browser's local storage and is only sent to MartLLM.</label>
+          <div class="paste-row">
+            <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="ull_…" />
+            <button class="btn" id="saveKeyBtn">Use this key</button>
+          </div>
+        </div>
+      </div>
+
+      <section class="step" id="models">
+        <div class="step-head">
+          <span class="step-num">01</span>
+          <h2>Pick 2–5 models</h2>
+          <span class="hint" id="selCount"></span>
+        </div>
+        <p class="step-sub">
+          Live text-model prices from the MartLLM marketplace, per 1M tokens.
+          The discount badge is versus the provider's list price where MartLLM publishes one.
+          The 20% app fee is added on top of these prices when you run.
+        </p>
+        <div class="picker-tools">
+          <input class="search" id="modelSearch" type="search" placeholder="Search models — try “claude”, “gpt”, “deepseek”…" aria-label="Search models" />
+          <span class="price-note" id="priceNote">Loading live prices…</span>
+        </div>
+        <div class="model-grid" id="modelGrid" role="group" aria-label="Models"></div>
+        <div class="picker-empty" id="pickerEmpty" hidden>No models match that search.</div>
+      </section>
+
+      <section class="step" id="prompt">
+        <div class="step-head">
+          <span class="step-num">02</span>
+          <h2>Write one prompt</h2>
+        </div>
+        <p class="step-sub">The exact same prompt goes to every selected model, in parallel. Connected requests are charged to your MartLLM balance at MartLLM's price plus the 20% app fee. If you paste your own key instead, Model Arena adds no fee and estimates use MartLLM prices only. Outputs are capped at 1,500 tokens so comparisons stay fair and costs predictable.</p>
+        <textarea id="promptInput" maxlength="20000" placeholder="e.g. Explain database indexing to a junior developer in three sentences, with one analogy.">Explain database indexing to a junior developer in three sentences, with one analogy.</textarea>
+        <div class="run-row">
+          <button class="btn btn-primary btn-run" id="runBtn">Run arena</button>
+          <span class="run-note" id="runNote"></span>
+        </div>
+        <div class="notice" id="runNotice" role="status"></div>
+      </section>
+
+      <section class="step" id="results" hidden>
+        <div class="step-head">
+          <span class="step-num">03</span>
+          <h2>Results</h2>
+          <span class="hint" id="feeHint">cost = tokens × live MartLLM price × 1.20 (estimate incl. app fee)</span>
+        </div>
+        <div class="summary-strip" id="summaryStrip" role="status" aria-live="polite"></div>
+        <div class="results-grid" id="resultsGrid"></div>
+      </section>
+
+      <section class="info">
+        <div class="info-grid">
+          <div>
+            <h3>How it works</h3>
+            <ul>
+              <li><b style="color:var(--ink)">Connect</b> — you approve Model Arena on MartLLM (OAuth with PKCE) and set your own spending allowance there. We never see your MartLLM password.</li>
+              <li><b style="color:var(--ink)">Run</b> — requests go straight from your browser to MartLLM's API with your key. There's no Model Arena server in between.</li>
+              <li><b style="color:var(--ink)">Pay</b> — MartLLM deducts each request from your balance: the model's marketplace price plus a 20% app fee that keeps this tool running.</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Privacy</h3>
+            <p>Your API key is stored only in this browser's local storage. Your prompts are sent to MartLLM and the model providers behind it — that's how the answers get generated. We store nothing: no prompts, no outputs, no keys, no analytics on this page.</p>
+            <p>Disconnect any time with the button at the top; that deletes the key from this browser. You can also revoke the app's allowance from your MartLLM account.</p>
+          </div>
+          <div>
+            <h3>Reading the numbers</h3>
+            <p>Latency is measured in your browser, from request sent to full response received — it includes network time. Token counts come from each model's own usage report when it provides one.</p>
+            <p>Cost is an estimate: reported tokens × the live MartLLM price × 1.20. The final charge is whatever MartLLM records on your balance.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>Built on <a href="https://martllm.com" target="_blank" rel="noopener">MartLLM</a>. Not affiliated with MartLLM.</span>
+        <span class="spacer"></span>
+        <span class="mono" style="font-family:var(--mono)">MartLLM prices + 20% app fee</span>
+      </div>
+    </footer>
+
+    <script>
+      "use strict";
+
+      /* ================================================================
+         CONFIG — app registered with MartLLM (Pay with MartLLM), app fee
+         20%. client_id is public by design (OAuth PKCE, no app secret).
+         Visitors can also paste their own MartLLM API key (no app fee).
+         ================================================================ */
+      const MARTLLM_CLIENT_ID = "ff8f6b2b-ac60-4206-b1bf-44555b0ecefa";
+      const APP_FEE_MULTIPLIER = 1.20; // 20% app fee on top of MartLLM prices
+
+      const AUTH_URL = "https://martllm.com/auth";
+      const KEY_EXCHANGE_URL = "https://martllm.com/api/v1/auth/keys";
+      const PRICES_URL = "https://api.martllm.com/api/v1/public/prices";
+      const CHAT_URL = "https://api.martllm.com/v1/chat/completions";
+      const KEY_STORAGE = "model-arena:martllm-key";
+      const KEY_SOURCE_STORAGE = "model-arena:martllm-key-source"; // "oauth" | "pasted"
+      const PKCE_STORAGE = "model-arena:pkce";
+
+      // Sensible defaults: a cheap fast model, a mid model, a frontier model.
+      const DEFAULT_MODELS = [
+        "deepseek/deepseek-v4-flash",
+        "openai/gpt-5.4",
+        "anthropic/claude-opus-4.6",
+      ];
+
+      // Fallback catalogue (real MartLLM prices as of build time) used only
+      // if the live prices fetch fails, so the page never renders empty.
+      const FALLBACK_MODELS = [
+        { id: "deepseek/deepseek-v4-flash", name: "DeepSeek V4 Flash", type: "text", input_per_m: 0.0325, output_per_m: 0.0675 },
+        { id: "openai/gpt-5-mini", name: "GPT 5 Mini", type: "text", input_per_m: 0.02475, output_per_m: 0.198, discount_pct: 90.1 },
+        { id: "google/gemini-3.1-flash-lite", name: "Gemini 3.1 Flash Lite", type: "text", input_per_m: 0.001563, output_per_m: 0.009375, discount_pct: 99.4 },
+        { id: "meta-llama/llama-3.3-70b-instruct", name: "Llama 3.3 70B Instruct", type: "text", input_per_m: 0.018375, output_per_m: 0.0588 },
+        { id: "openai/gpt-5.4", name: "GPT-5.4", type: "text", input_per_m: 0.078184, output_per_m: 0.469105, discount_pct: 96.9 },
+        { id: "anthropic/claude-haiku-4.5", name: "Claude Haiku 4.5", type: "text", input_per_m: 0.609886, output_per_m: 3.049431, discount_pct: 39 },
+        { id: "anthropic/claude-opus-4.6", name: "Claude Opus 4.6", type: "text", input_per_m: 0.926588, output_per_m: 4.632938, discount_pct: 81.5 },
+        { id: "openai/gpt-5.5-pro", name: "GPT-5.5 Pro", type: "text", input_per_m: 10.41375, output_per_m: 62.4825, discount_pct: 65.3 },
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const state = {
+        models: [],            // catalogue from prices API
+        byId: new Map(),
+        selected: new Set(),   // selected model ids (2–5 to run)
+        running: false,
+      };
+
+      /* ---------------- key handling ---------------- */
+      function getKey() {
+        try { return localStorage.getItem(KEY_STORAGE) || ""; } catch (e) { return ""; }
+      }
+      function getKeySource() {
+        try { return localStorage.getItem(KEY_SOURCE_STORAGE) || "oauth"; } catch (e) { return "oauth"; }
+      }
+      function feeMultiplier() {
+        // The 20% app fee only applies to keys issued via Connect (OAuth).
+        // A pasted own key is charged by MartLLM at its own prices, so
+        // estimates must not add the fee for it.
+        return getKeySource() === "pasted" ? 1 : APP_FEE_MULTIPLIER;
+      }
+      function setKey(key, source) {
+        try {
+          if (key) {
+            localStorage.setItem(KEY_STORAGE, key);
+            localStorage.setItem(KEY_SOURCE_STORAGE, source || "oauth");
+          } else {
+            localStorage.removeItem(KEY_STORAGE);
+            localStorage.removeItem(KEY_SOURCE_STORAGE);
+          }
+        } catch (e) { /* storage unavailable — key just won't persist */ }
+        renderConnection();
+      }
+      function renderConnection() {
+        const key = getKey();
+        $("connDot").classList.toggle("on", !!key);
+        $("connText").textContent = key
+          ? "Connected · key " + key.slice(0, 4) + "…" + key.slice(-4)
+          : "Not connected";
+        $("disconnectBtn").hidden = !key;
+        $("connectBtn").textContent = key ? "Reconnect MartLLM" : "Connect MartLLM";
+        $("feeHint").textContent = getKeySource() === "pasted"
+          ? "cost = tokens × live MartLLM price (estimate; pasted own key, no app fee added)"
+          : "cost = tokens × live MartLLM price × 1.20 (estimate incl. app fee)";
+        updateRunNote();
+      }
+
+      function showNotice(el, text, kind) {
+        el.textContent = text;
+        el.className = "notice show" + (kind ? " " + kind : "");
+      }
+      function hideNotice(el) { el.className = "notice"; el.textContent = ""; }
+
+      /* ---------------- OAuth PKCE (Pay with MartLLM) ---------------- */
+      function base64Url(bytes) {
+        let bin = "";
+        bytes.forEach((b) => { bin += String.fromCharCode(b); });
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+      function randomString(len) {
+        const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+        const limit = Math.floor(256 / alphabet.length) * alphabet.length;
+        let out = "";
+        while (out.length < len) {
+          const bytes = new Uint8Array(len - out.length);
+          crypto.getRandomValues(bytes);
+          for (const b of bytes) {
+            if (b < limit && out.length < len) out += alphabet[b % alphabet.length];
+          }
+        }
+        return out;
+      }
+      function timeoutSignal(ms) {
+        // AbortSignal.timeout is missing on older Safari; fall back safely.
+        if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+          return AbortSignal.timeout(ms);
+        }
+        const ctrl = new AbortController();
+        setTimeout(() => ctrl.abort(), ms);
+        return ctrl.signal;
+      }
+      async function sha256Base64Url(text) {
+        const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+        return base64Url(new Uint8Array(digest));
+      }
+
+      async function startConnect() {
+        hideNotice($("heroNotice"));
+        if (!MARTLLM_CLIENT_ID || MARTLLM_CLIENT_ID === "REPLACE_WITH_CLIENT_ID") {
+          showNotice($("heroNotice"),
+            "Connect with MartLLM is launching soon — app registration is in progress. " +
+            "In the meantime you can paste your own MartLLM API key below and run the arena right away.", "");
+          $("pasteBox").classList.add("show");
+          $("pasteToggle").setAttribute("aria-expanded", "true");
+          return;
+        }
+        const codeVerifier = randomString(64); // 43–128 chars
+        const stateValue = randomString(32);
+        const codeChallenge = await sha256Base64Url(codeVerifier);
+        try {
+          sessionStorage.setItem(PKCE_STORAGE, JSON.stringify({ codeVerifier, state: stateValue }));
+        } catch (e) { /* if sessionStorage is blocked the callback can't verify */ }
+        const params = new URLSearchParams({
+          client_id: MARTLLM_CLIENT_ID,
+          callback_url: location.origin + location.pathname,
+          code_challenge: codeChallenge,
+          code_challenge_method: "S256",
+          state: stateValue,
+        });
+        location.href = AUTH_URL + "?" + params.toString();
+      }
+
+      async function handleAuthCallback() {
+        // Only the verified OAuth PKCE ?code= flow is accepted. Keys in the
+        // URL fragment are ignored on purpose: any link could plant a key.
+        const params = new URLSearchParams(location.search);
+        const code = params.get("code");
+        const returnedState = params.get("state");
+        if (!code) return;
+        // Strip code/state from the URL immediately, whatever happens next.
+        history.replaceState(null, "", location.pathname + location.hash);
+
+        let saved = null;
+        try { saved = JSON.parse(sessionStorage.getItem(PKCE_STORAGE) || "null"); } catch (e) { saved = null; }
+        try { sessionStorage.removeItem(PKCE_STORAGE); } catch (e) {}
+        if (!saved || !saved.codeVerifier || saved.state !== returnedState) {
+          showNotice($("heroNotice"),
+            "That sign-in link couldn't be verified (state mismatch or it expired). Please connect again.", "err");
+          return;
+        }
+        showNotice($("heroNotice"), "Finishing connection with MartLLM…", "");
+        try {
+          const res = await fetch(KEY_EXCHANGE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              code: code,
+              code_verifier: saved.codeVerifier,
+              code_challenge_method: "S256",
+            }),
+          });
+          const data = await res.json().catch(() => ({}));
+          const key = data.key || data.api_key || data.apiKey || "";
+          if (!res.ok || !key) {
+            throw new Error(data.error || data.message || ("HTTP " + res.status));
+          }
+          setKey(key, "oauth");
+          showNotice($("heroNotice"),
+            "Connected. Your key is stored only in this browser — pick your models and run the arena.", "ok");
+        } catch (err) {
+          showNotice($("heroNotice"),
+            "MartLLM didn't complete the connection (" + err.message + "). Please try connecting again.", "err");
+        }
+      }
+
+      /* ---------------- model catalogue ---------------- */
+      function fmtPrice(perM) {
+        if (perM == null || isNaN(perM)) return "—";
+        if (perM === 0) return "$0";
+        if (perM < 0.01) return "$" + perM.toFixed(5).replace(/0+$/, "").replace(/\.$/, "");
+        if (perM < 1) return "$" + perM.toFixed(4).replace(/0+$/, "").replace(/\.$/, "");
+        return "$" + perM.toFixed(2);
+      }
+
+      function setCatalogue(models, live) {
+        state.models = models;
+        state.byId = new Map(models.map((m) => [m.id, m]));
+        // Pre-select defaults that exist; top up with cheapest if needed.
+        state.selected = new Set(DEFAULT_MODELS.filter((id) => state.byId.has(id)));
+        if (state.selected.size < 2) {
+          const byPrice = [...models].sort((a, b) => (a.output_per_m || 0) - (b.output_per_m || 0));
+          for (const m of byPrice) {
+            if (state.selected.size >= 3) break;
+            state.selected.add(m.id);
+          }
+        }
+        $("priceNote").textContent = live
+          ? "Live prices · " + models.length + " text models · updated just now"
+          : "Couldn't reach MartLLM prices — showing last known prices";
+        renderModels();
+        updateRunNote();
+      }
+
+      async function loadPrices() {
+        try {
+          const res = await fetch(PRICES_URL, { headers: { Accept: "application/json" }, signal: timeoutSignal(15000) });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const list = (data.models || data || []).filter(
+            (m) => m && m.id && (m.type === "text" || !m.type)
+          );
+          if (!list.length) throw new Error("empty catalogue");
+          // Cheapest output first makes the picker scannable; search does the rest.
+          list.sort((a, b) => (a.output_per_m || 0) - (b.output_per_m || 0));
+          setCatalogue(list, true);
+        } catch (err) {
+          setCatalogue(FALLBACK_MODELS, false);
+        }
+      }
+
+      function renderModels() {
+        const query = $("modelSearch").value.trim().toLowerCase();
+        const grid = $("modelGrid");
+        grid.innerHTML = "";
+        let visible = 0;
+        for (const m of state.models) {
+          if (query && !(m.name + " " + m.id).toLowerCase().includes(query)) continue;
+          visible++;
+          const selected = state.selected.has(m.id);
+          const card = document.createElement("button");
+          card.type = "button";
+          card.className = "model-card" + (selected ? " selected" : "");
+          card.setAttribute("aria-pressed", selected ? "true" : "false");
+          const discount = m.discount_pct != null && m.discount_pct > 0
+            ? '<span class="discount">−' + Math.round(m.discount_pct) + "% vs list</span>"
+            : "";
+          card.innerHTML =
+            '<span class="m-top"><span class="check">' + (selected ? "✓" : "") + "</span>" +
+            '<span class="m-name"></span>' + discount + "</span>" +
+            '<span class="m-id"></span>' +
+            '<span class="m-price"><b>' + fmtPrice(m.input_per_m) + '</b> in · <b>' +
+            fmtPrice(m.output_per_m) + "</b> out <span style=\"color:var(--ink-3)\">/ 1M tokens</span></span>";
+          card.querySelector(".m-name").textContent = m.name || m.id;
+          card.querySelector(".m-id").textContent = m.id;
+          card.addEventListener("click", () => toggleModel(m.id));
+          grid.appendChild(card);
+        }
+        $("pickerEmpty").hidden = visible > 0;
+        updateSelCount();
+      }
+
+      function toggleModel(id) {
+        if (state.selected.has(id)) {
+          state.selected.delete(id);
+        } else {
+          if (state.selected.size >= 5) {
+            showNotice($("runNotice"), "Five models max per run — deselect one to swap it out.", "");
+            return;
+          }
+          hideNotice($("runNotice"));
+          state.selected.add(id);
+        }
+        renderModels();
+        updateRunNote();
+      }
+
+      function updateSelCount() {
+        const n = state.selected.size;
+        $("selCount").innerHTML = "<b style=\"color:var(--accent)\">" + n + "</b> / 5 selected" +
+          (n < 2 ? " · pick at least 2" : "");
+      }
+
+      function updateRunNote() {
+        const n = state.selected.size;
+        const key = getKey();
+        let text;
+        if (!key) text = "Connect MartLLM (or paste a key) to run — browsing prices is free.";
+        else if (n < 2) text = "Pick at least 2 models to run.";
+        else text = n + " requests · charged to your MartLLM balance at MartLLM prices" + (getKeySource() === "pasted" ? " (pasted own key — no app fee added)." : " + 20% app fee.");
+        $("runNote").textContent = text;
+        $("runBtn").disabled = state.running || !key || n < 2;
+      }
+
+      /* ---------------- running the arena ---------------- */
+      function fmtCost(usd) {
+        if (usd == null || isNaN(usd)) return "—";
+        if (usd === 0) return "$0";
+        if (usd < 0.0001) return "$" + usd.toFixed(6);
+        if (usd < 0.01) return "$" + usd.toFixed(5);
+        if (usd < 1) return "$" + usd.toFixed(4);
+        return "$" + usd.toFixed(2);
+      }
+      function fmtLatency(ms) {
+        if (ms == null) return "—";
+        return ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(2) + " s";
+      }
+
+      function resultCard(model) {
+        const card = document.createElement("article");
+        card.className = "result-card";
+        card.innerHTML =
+          '<div class="r-head"><span class="r-name"></span><span class="r-badges"></span></div>' +
+          '<div class="r-id"></div>' +
+          '<div class="r-body"><p class="r-output dim"><span class="spinner"></span>&nbsp; Waiting for response…</p></div>' +
+          '<div class="r-stats">' +
+            '<div class="stat"><div class="k">Latency</div><div class="v" data-stat="latency">—</div></div>' +
+            '<div class="stat"><div class="k">Tokens in / out</div><div class="v" data-stat="tokens">—</div></div>' +
+            '<div class="stat"><div class="k">Est. cost incl. fee</div><div class="v" data-stat="cost">—</div></div>' +
+          "</div>";
+        card.querySelector(".r-name").textContent = model.name || model.id;
+        card.querySelector(".r-id").textContent = model.id;
+        return card;
+      }
+
+      async function runOne(model, prompt, key, card) {
+        const started = performance.now();
+        const body = card.querySelector(".r-body");
+        try {
+          const res = await fetch(CHAT_URL, {
+            method: "POST",
+            signal: timeoutSignal(120000),
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + key,
+              "HTTP-Referer": location.origin,
+              "X-Title": "Model Arena",
+              "X-OpenRouter-Categories": "programming-app",
+            },
+            body: JSON.stringify({
+              model: model.id,
+              max_tokens: 1500,
+              messages: [{ role: "user", content: prompt }],
+            }),
+          });
+          const latencyMs = performance.now() - started;
+          const data = await res.json().catch(() => ({}));
+
+          if (!res.ok) {
+            const apiMsg = (data.error && (data.error.message || data.error)) || data.message || "";
+            let friendly;
+            if (res.status === 402) {
+              friendly = "Insufficient MartLLM balance or allowance for this request. Top up or raise the app allowance in your MartLLM account, then run again.";
+            } else if (res.status === 401 || res.status === 403) {
+              friendly = "Your key was rejected — it may have been disconnected or revoked. Reconnect MartLLM above and try again.";
+            } else if (res.status === 429) {
+              friendly = "Rate limited by MartLLM or the provider. Wait a moment and run again.";
+            } else {
+              friendly = "MartLLM returned an error for this model. The other models are unaffected.";
+            }
+            body.innerHTML = '<div class="r-error"><span class="code">HTTP ' + res.status + "</span></div>";
+            const errBox = body.querySelector(".r-error");
+            errBox.appendChild(document.createTextNode(friendly + (apiMsg ? " (" + apiMsg + ")" : "")));
+            card.querySelector('[data-stat="latency"]').textContent = fmtLatency(latencyMs);
+            return { model, ok: false, latencyMs };
+          }
+
+          const choice = (data.choices && data.choices[0]) || {};
+          let content = (choice.message && choice.message.content) || choice.text || "";
+          if (Array.isArray(content)) {
+            content = content.map((part) => (part && (part.text || part.content)) || "").join("");
+          }
+          if (!content && choice.message && choice.message.reasoning_content) {
+            content = "(model returned reasoning only, no final answer within the token cap)";
+          }
+          const usage = data.usage || {};
+          const tokensIn = usage.prompt_tokens != null ? usage.prompt_tokens
+            : (usage.input_tokens != null ? usage.input_tokens : null);
+          const tokensOut = usage.completion_tokens != null ? usage.completion_tokens
+            : (usage.output_tokens != null ? usage.output_tokens : null);
+
+          let cost = null;
+          if (tokensIn != null && tokensOut != null &&
+              model.input_per_m != null && model.output_per_m != null) {
+            cost = ((tokensIn * model.input_per_m) + (tokensOut * model.output_per_m)) / 1e6
+                   * feeMultiplier();
+          }
+
+          const out = document.createElement("p");
+          out.className = "r-output";
+          out.textContent = content || "(empty response)";
+          body.innerHTML = "";
+          body.appendChild(out);
+
+          card.querySelector('[data-stat="latency"]').textContent = fmtLatency(latencyMs);
+          card.querySelector('[data-stat="tokens"]').innerHTML =
+            tokensIn != null && tokensOut != null
+              ? tokensIn.toLocaleString() + " <small>/</small> " + tokensOut.toLocaleString()
+              : "not reported";
+          card.querySelector('[data-stat="cost"]').textContent = fmtCost(cost);
+
+          return { model, ok: true, latencyMs, cost, card };
+        } catch (err) {
+          const latencyMs = performance.now() - started;
+          body.innerHTML = '<div class="r-error"><span class="code">Network error</span></div>';
+          body.querySelector(".r-error").appendChild(document.createTextNode(
+            err.name === "TimeoutError"
+              ? "This model took over 120 seconds and was stopped. The other models are unaffected; try again or pick a faster model."
+              : "Couldn't reach MartLLM from your browser (" + err.message + "). Check your connection and run again."));
+          card.querySelector('[data-stat="latency"]').textContent = fmtLatency(latencyMs);
+          return { model, ok: false, latencyMs };
+        }
+      }
+
+      async function runArena() {
+        hideNotice($("runNotice"));
+        const key = getKey();
+        const prompt = $("promptInput").value.trim();
+        if (!key) {
+          showNotice($("runNotice"), "Connect MartLLM first — or paste your own MartLLM API key at the top of the page.", "");
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
+        if (state.selected.size < 2) {
+          showNotice($("runNotice"), "Pick at least 2 models to compare.", "");
+          return;
+        }
+        if (!prompt) {
+          showNotice($("runNotice"), "Write a prompt first.", "");
+          $("promptInput").focus();
+          return;
+        }
+
+        state.running = true;
+        $("runBtn").textContent = "Running…";
+        updateRunNote();
+
+        const models = [...state.selected].map((id) => state.byId.get(id)).filter(Boolean);
+        const grid = $("resultsGrid");
+        grid.innerHTML = "";
+        $("summaryStrip").className = "summary-strip";
+        $("summaryStrip").innerHTML = "";
+        $("results").hidden = false;
+
+        const cards = models.map((m) => {
+          const card = resultCard(m);
+          grid.appendChild(card);
+          return card;
+        });
+        $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+
+        const results = await Promise.all(
+          models.map((m, i) => runOne(m, prompt, key, cards[i]))
+        );
+
+        // Summary: cheapest + fastest among successful runs.
+        const ok = results.filter((r) => r.ok);
+        const strip = $("summaryStrip");
+        if (ok.length) {
+          const fastest = ok.reduce((a, b) => (b.latencyMs < a.latencyMs ? b : a));
+          const withCost = ok.filter((r) => r.cost != null);
+          const cheapest = withCost.length
+            ? withCost.reduce((a, b) => (b.cost < a.cost ? b : a))
+            : null;
+          let html = '<span class="summary-item">Fastest: <b></b> · ' + fmtLatency(fastest.latencyMs) + "</span>";
+          if (cheapest) {
+            html += '<span class="summary-item">Cheapest: <b></b> · ' + fmtCost(cheapest.cost) + (getKeySource() === "pasted" ? " est." : " incl. fee") + "</span>";
+          }
+          const total = withCost.reduce((sum, r) => sum + r.cost, 0);
+          if (withCost.length) {
+            html += '<span class="summary-item">Total est. cost: <b>' + fmtCost(total) + "</b></span>";
+          }
+          strip.innerHTML = html;
+          const names = strip.querySelectorAll("b");
+          names[0].textContent = fastest.model.name || fastest.model.id;
+          if (cheapest && names[1]) names[1].textContent = cheapest.model.name || cheapest.model.id;
+          strip.className = "summary-strip show";
+          // Badge the winners on their cards.
+          const badge = (result, label) => {
+            if (!result.card) return;
+            result.card.classList.add("winner");
+            const el = document.createElement("span");
+            el.className = "r-badge";
+            el.textContent = label;
+            result.card.querySelector(".r-badges").appendChild(el);
+          };
+          badge(fastest, "Fastest");
+          if (cheapest && cheapest !== fastest) badge(cheapest, "Cheapest");
+          else if (cheapest) badge(cheapest, "Cheapest");
+        } else {
+          strip.innerHTML = '<span class="summary-item">No model completed — see the errors above. Nothing was charged for failed requests beyond what MartLLM records.</span>';
+          strip.className = "summary-strip show";
+        }
+
+        state.running = false;
+        $("runBtn").textContent = "Run arena";
+        updateRunNote();
+      }
+
+      /* ---------------- wiring ---------------- */
+      $("connectBtn").addEventListener("click", startConnect);
+      $("disconnectBtn").addEventListener("click", () => {
+        setKey("");
+        showNotice($("heroNotice"), "Disconnected. The key has been deleted from this browser.", "ok");
+      });
+      $("pasteToggle").addEventListener("click", () => {
+        const box = $("pasteBox");
+        const open = box.classList.toggle("show");
+        $("pasteToggle").setAttribute("aria-expanded", open ? "true" : "false");
+        if (open) $("keyInput").focus();
+      });
+      $("saveKeyBtn").addEventListener("click", () => {
+        const value = $("keyInput").value.trim();
+        if (!value) {
+          showNotice($("heroNotice"), "Paste a MartLLM API key first — it starts with ull_.", "err");
+          return;
+        }
+        if (!/^ull_[A-Za-z0-9_-]+$/.test(value)) {
+          showNotice($("heroNotice"), "That doesn't look like a MartLLM key (they start with ull_). Check for extra spaces or a key from another provider.", "err");
+          return;
+        }
+        setKey(value, "pasted");
+        $("keyInput").value = "";
+        showNotice($("heroNotice"),
+          "Key saved in this browser. Pick your models and run the arena — requests are charged to that key's MartLLM balance at MartLLM prices, with no Model Arena app fee added.", "ok");
+      });
+      $("keyInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") $("saveKeyBtn").click();
+      });
+      $("modelSearch").addEventListener("input", renderModels);
+      $("runBtn").addEventListener("click", runArena);
+      $("promptInput").addEventListener("keydown", (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runArena();
+      });
+
+      renderConnection();
+      handleAuthCallback();
+      loadPrices();
+    </script>
+  </body>
+</html>
