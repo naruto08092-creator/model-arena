@@ -16,7 +16,7 @@
     <meta name="twitter:title" content="Model Arena — Prompt Cost Tester" />
     <meta name="twitter:description" content="Run one prompt across several AI models side by side. Compare output, latency, tokens and live cost." />
     <meta name="twitter:image" content="https://modelarena.duckdns.org/og.png" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Model Arena — Prompt Cost Tester","url":"https://modelarena.duckdns.org/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Run one prompt across several AI models side by side and compare output, latency, tokens and estimated live cost. Pay from your own MartLLM balance; connected requests include a 20% app fee."}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Model Arena — Prompt Cost Tester","url":"https://modelarena.duckdns.org/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Run one prompt across several AI models side by side and compare output, latency, tokens and estimated live cost. Pay from your own MartLLM balance; connected requests include a 10% app fee."}</script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e11'/%3E%3Cpath d='M14 46 L26 18 L32 34 L38 18 L50 46' fill='none' stroke='%23f0b44a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>Model Arena — Prompt Cost Tester</title>
     <link rel="canonical" href="https://modelarena.duckdns.org/" />
@@ -297,7 +297,7 @@
         </p>
         <div class="fee-line">
           <span class="chip">You pay from <b>your own MartLLM balance</b></span>
-          <span class="chip fee">Pricing: <b>MartLLM prices + 20% app fee</b></span>
+          <span class="chip fee">Pricing: <b>MartLLM prices + 10% app fee</b></span>
           <span class="chip">No account with us</span>
           <span class="chip">Nothing stored server-side</span>
         </div>
@@ -324,7 +324,7 @@
         <p class="step-sub">
           Live text-model prices from the MartLLM marketplace, per 1M tokens.
           The discount badge is versus the provider's list price where MartLLM publishes one.
-          The 20% app fee is added on top of these prices when you run.
+          The 10% app fee is added on top of these prices when you run.
         </p>
         <div class="picker-tools">
           <input class="search" id="modelSearch" type="search" placeholder="Search models — try “claude”, “gpt”, “deepseek”…" aria-label="Search models" />
@@ -339,7 +339,7 @@
           <span class="step-num">02</span>
           <h2>Write one prompt</h2>
         </div>
-        <p class="step-sub">The exact same prompt goes to every selected model, in parallel. Connected requests are charged to your MartLLM balance at MartLLM's price plus the 20% app fee. If you paste your own key instead, Model Arena adds no fee and estimates use MartLLM prices only. Outputs are capped at 1,500 tokens so comparisons stay fair and costs predictable.</p>
+        <p class="step-sub">The exact same prompt goes to every selected model, in parallel. Connected requests are charged to your MartLLM balance at MartLLM's price plus the 10% app fee. If you paste your own key instead, Model Arena adds no fee and estimates use MartLLM prices only. Outputs are capped at 1,500 tokens so comparisons stay fair and costs predictable.</p>
         <textarea id="promptInput" maxlength="20000" placeholder="e.g. Explain database indexing to a junior developer in three sentences, with one analogy.">Explain database indexing to a junior developer in three sentences, with one analogy.</textarea>
         <div class="run-row">
           <button class="btn btn-primary btn-run" id="runBtn">Run arena</button>
@@ -352,7 +352,7 @@
         <div class="step-head">
           <span class="step-num">03</span>
           <h2>Results</h2>
-          <span class="hint" id="feeHint">cost = tokens × live MartLLM price × 1.20 (estimate incl. app fee)</span>
+          <span class="hint" id="feeHint">cost = tokens × live MartLLM price × 1.10 (estimate incl. app fee)</span>
         </div>
         <div class="summary-strip" id="summaryStrip" role="status" aria-live="polite"></div>
         <div class="results-grid" id="resultsGrid"></div>
@@ -366,8 +366,8 @@
         </div>
         <p class="step-sub">Example run — prompt: “Explain database indexing to a junior developer in three sentences, with one analogy.” Outputs below are illustrative; the prices are live from MartLLM's public price list, checked in your browser right now.</p>
         <div class="results-grid" id="demoGrid"></div>
-        <h3 style="margin:28px 0 8px">Why a 20% fee can still be the cheapest way to run these models</h3>
-        <p class="step-sub">MartLLM is a marketplace, so many models trade far below provider list price. Even after our 20% app fee, the total is usually a fraction of list. Live numbers for the default models:</p>
+        <h3 style="margin:28px 0 8px">Why a 10% fee can still be the cheapest way to run these models</h3>
+        <p class="step-sub">MartLLM is a marketplace, so many models trade far below provider list price. Even after our 10% app fee, the total is usually a fraction of list. Live numbers for the default models:</p>
         <div id="proofTable" class="mono" style="font-family:var(--mono);font-size:13px;line-height:1.9"></div>
         <p class="step-sub">Connect above to run your own prompt. You set your own monthly allowance on MartLLM's consent screen and can disconnect any time.</p>
       </section>
@@ -379,7 +379,7 @@
             <ul>
               <li><b style="color:var(--ink)">Connect</b> — you approve Model Arena on MartLLM (OAuth with PKCE) and set your own spending allowance there. We never see your MartLLM password.</li>
               <li><b style="color:var(--ink)">Run</b> — requests go straight from your browser to MartLLM's API with your key. There's no Model Arena server in between.</li>
-              <li><b style="color:var(--ink)">Pay</b> — MartLLM deducts each request from your balance: the model's marketplace price plus a 20% app fee that keeps this tool running.</li>
+              <li><b style="color:var(--ink)">Pay</b> — MartLLM deducts each request from your balance: the model's marketplace price plus a 10% app fee that keeps this tool running.</li>
             </ul>
           </div>
           <div>
@@ -390,7 +390,7 @@
           <div>
             <h3>Reading the numbers</h3>
             <p>Latency is measured in your browser, from request sent to full response received — it includes network time. Token counts come from each model's own usage report when it provides one.</p>
-            <p>Cost is an estimate: reported tokens × the live MartLLM price × 1.20. The final charge is whatever MartLLM records on your balance.</p>
+            <p>Cost is an estimate: reported tokens × the live MartLLM price × 1.10. The final charge is whatever MartLLM records on your balance.</p>
           </div>
         </div>
       </section>
@@ -400,7 +400,7 @@
       <div class="wrap">
         <span>Built on <a href="https://martllm.com" target="_blank" rel="noopener">MartLLM</a>. Not affiliated with MartLLM.</span>
         <span class="spacer"></span>
-        <span class="mono" style="font-family:var(--mono)">MartLLM prices + 20% app fee</span>
+        <span class="mono" style="font-family:var(--mono)">MartLLM prices + 10% app fee</span>
       </div>
     </footer>
 
@@ -413,7 +413,7 @@
          Visitors can also paste their own MartLLM API key (no app fee).
          ================================================================ */
       const MARTLLM_CLIENT_ID = "ff8f6b2b-ac60-4206-b1bf-44555b0ecefa";
-      const APP_FEE_MULTIPLIER = 1.20; // 20% app fee on top of MartLLM prices
+      const APP_FEE_MULTIPLIER = 1.10; // 10% app fee on top of MartLLM prices
 
       const AUTH_URL = "https://martllm.com/auth";
       const KEY_EXCHANGE_URL = "https://martllm.com/api/v1/auth/keys";
@@ -459,7 +459,7 @@
         try { return localStorage.getItem(KEY_SOURCE_STORAGE) || "oauth"; } catch (e) { return "oauth"; }
       }
       function feeMultiplier() {
-        // The 20% app fee only applies to keys issued via Connect (OAuth).
+        // The 10% app fee only applies to keys issued via Connect (OAuth).
         // A pasted own key is charged by MartLLM at its own prices, so
         // estimates must not add the fee for it.
         return getKeySource() === "pasted" ? 1 : APP_FEE_MULTIPLIER;
@@ -486,7 +486,7 @@
         $("connectBtn").textContent = key ? "Reconnect MartLLM" : "Connect MartLLM";
         $("feeHint").textContent = getKeySource() === "pasted"
           ? "cost = tokens × live MartLLM price (estimate; pasted own key, no app fee added)"
-          : "cost = tokens × live MartLLM price × 1.20 (estimate incl. app fee)";
+          : "cost = tokens × live MartLLM price × 1.10 (estimate incl. app fee)";
         updateRunNote();
       }
 
@@ -649,23 +649,23 @@
         picks.forEach((m, i) => {
           const card = document.createElement("article");
           card.className = "result-card";
-          const est = ((120 * (m.input_per_m || 0)) + (180 * (m.output_per_m || 0))) / 1e6 * 1.2;
+          const est = ((120 * (m.input_per_m || 0)) + (180 * (m.output_per_m || 0))) / 1e6 * 1.1;
           card.innerHTML = '<div class="r-head"><span class="r-model"></span></div>' +
             '<div class="r-body"><p class="r-text"></p></div>' +
             '<div class="r-stats mono" style="font-family:var(--mono);font-size:12px"></div>';
           card.querySelector(".r-model").textContent = m.name || m.id;
           card.querySelector(".r-text").textContent = samples[i % samples.length];
           card.querySelector(".r-stats").textContent =
-            "example cost ≈ $" + est.toFixed(6) + " · live price " + fmtPrice(m.input_per_m) + "/M in · " + fmtPrice(m.output_per_m) + "/M out (+20% fee incl. in estimate)";
+            "example cost ≈ $" + est.toFixed(6) + " · live price " + fmtPrice(m.input_per_m) + "/M in · " + fmtPrice(m.output_per_m) + "/M out (+10% fee incl. in estimate)";
           grid.appendChild(card);
         });
         proof.innerHTML = "";
         for (const m of picks) {
           if (!m.list_output_per_m) continue;
-          const ours = (m.output_per_m || 0) * 1.2;
+          const ours = (m.output_per_m || 0) * 1.1;
           const saved = Math.max(0, (1 - ours / m.list_output_per_m) * 100);
           const row = document.createElement("div");
-          row.textContent = (m.name || m.id) + " output: list " + fmtPrice(m.list_output_per_m) + "/M → MartLLM + 20% fee " +
+          row.textContent = (m.name || m.id) + " output: list " + fmtPrice(m.list_output_per_m) + "/M → MartLLM + 10% fee " +
             fmtPrice(ours) + "/M (" + saved.toFixed(0) + "% below list)";
           proof.appendChild(row);
         }
@@ -747,7 +747,7 @@
         let text;
         if (!key) text = "Connect MartLLM (or paste a key) to run — browsing prices is free.";
         else if (n < 2) text = "Pick at least 2 models to run.";
-        else text = n + " requests · charged to your MartLLM balance at MartLLM prices" + (getKeySource() === "pasted" ? " (pasted own key — no app fee added)." : " + 20% app fee.");
+        else text = n + " requests · charged to your MartLLM balance at MartLLM prices" + (getKeySource() === "pasted" ? " (pasted own key — no app fee added)." : " + 10% app fee.");
         $("runNote").textContent = text;
         $("runBtn").disabled = state.running || !key || n < 2;
       }
