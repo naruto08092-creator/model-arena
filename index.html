@@ -17,7 +17,7 @@
     <meta name="twitter:description" content="Run one prompt across several AI models side by side. Compare output, latency, tokens and live cost." />
     <meta name="twitter:image" content="https://modelarena.duckdns.org/og.png" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Model Arena — Prompt Cost Tester","url":"https://modelarena.duckdns.org/","applicationCategory":"DeveloperApplication","operatingSystem":"Web","description":"Run one prompt across several AI models side by side and compare output, latency, tokens and estimated live cost. Pay from your own MartLLM balance; connected requests include a 20% app fee."}</script>
-    <link rel="icon" href="data:," />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0e11'/%3E%3Cpath d='M14 46 L26 18 L32 34 L38 18 L50 46' fill='none' stroke='%23f0b44a' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>Model Arena — Prompt Cost Tester</title>
     <link rel="canonical" href="https://modelarena.duckdns.org/" />
     <meta property="og:url" content="https://modelarena.duckdns.org/" />
@@ -358,6 +358,20 @@
         <div class="results-grid" id="resultsGrid"></div>
       </section>
 
+      <section class="step" id="demo">
+        <div class="step-head">
+          <span class="step-num">★</span>
+          <h2>See it before you connect</h2>
+          <span class="hint">no balance needed to look</span>
+        </div>
+        <p class="step-sub">Example run — prompt: “Explain database indexing to a junior developer in three sentences, with one analogy.” Outputs below are illustrative; the prices are live from MartLLM's public price list, checked in your browser right now.</p>
+        <div class="results-grid" id="demoGrid"></div>
+        <h3 style="margin:28px 0 8px">Why a 20% fee can still be the cheapest way to run these models</h3>
+        <p class="step-sub">MartLLM is a marketplace, so many models trade far below provider list price. Even after our 20% app fee, the total is usually a fraction of list. Live numbers for the default models:</p>
+        <div id="proofTable" class="mono" style="font-family:var(--mono);font-size:13px;line-height:1.9"></div>
+        <p class="step-sub">Connect above to run your own prompt. You set your own monthly allowance on MartLLM's consent screen and can disconnect any time.</p>
+      </section>
+
       <section class="info">
         <div class="info-grid">
           <div>
@@ -608,8 +622,54 @@
         $("priceNote").textContent = live
           ? "Live prices · " + models.length + " text models · updated just now"
           : "Couldn't reach MartLLM prices — showing last known prices";
+        // Restore a shared setup (?models=a,b&prompt=...) if present.
+        try {
+          const q = new URLSearchParams(location.search);
+          const shared = (q.get("models") || "").split(",").filter((id) => state.byId.has(id));
+          if (shared.length >= 2) state.selected = new Set(shared.slice(0, 5));
+          const sharedPrompt = q.get("prompt");
+          if (sharedPrompt) $("promptInput").value = sharedPrompt.slice(0, 20000);
+        } catch (e) { /* ignore malformed share links */ }
         renderModels();
+        renderDemo();
         updateRunNote();
+      }
+
+      function renderDemo() {
+        const grid = $("demoGrid");
+        const proof = $("proofTable");
+        if (!grid || !proof) return;
+        const picks = DEFAULT_MODELS.map((id) => state.byId.get(id)).filter(Boolean);
+        grid.innerHTML = "";
+        const samples = [
+          "An index is like the index at the back of a textbook: instead of reading every page, the database looks up the term and jumps straight to the right rows. It trades a little storage and slower writes for much faster reads.",
+          "Think of a library without a catalogue — finding one book means scanning every shelf. An index is that catalogue: a sorted shortcut the database maintains so lookups take milliseconds instead of full table scans.",
+          "Indexing pre-sorts a column into a searchable structure, like tabs in a phone book. Queries filter in a few steps instead of reading the whole table, at the cost of extra space and write overhead."
+        ];
+        picks.forEach((m, i) => {
+          const card = document.createElement("article");
+          card.className = "result-card";
+          const est = ((120 * (m.input_per_m || 0)) + (180 * (m.output_per_m || 0))) / 1e6 * 1.2;
+          card.innerHTML = '<div class="r-head"><span class="r-model"></span></div>' +
+            '<div class="r-body"><p class="r-text"></p></div>' +
+            '<div class="r-stats mono" style="font-family:var(--mono);font-size:12px"></div>';
+          card.querySelector(".r-model").textContent = m.name || m.id;
+          card.querySelector(".r-text").textContent = samples[i % samples.length];
+          card.querySelector(".r-stats").textContent =
+            "example cost ≈ $" + est.toFixed(6) + " · live price " + fmtPrice(m.input_per_m) + "/M in · " + fmtPrice(m.output_per_m) + "/M out (+20% fee incl. in estimate)";
+          grid.appendChild(card);
+        });
+        proof.innerHTML = "";
+        for (const m of picks) {
+          if (!m.list_output_per_m) continue;
+          const ours = (m.output_per_m || 0) * 1.2;
+          const saved = Math.max(0, (1 - ours / m.list_output_per_m) * 100);
+          const row = document.createElement("div");
+          row.textContent = (m.name || m.id) + " output: list " + fmtPrice(m.list_output_per_m) + "/M → MartLLM + 20% fee " +
+            fmtPrice(ours) + "/M (" + saved.toFixed(0) + "% below list)";
+          proof.appendChild(row);
+        }
+        if (!proof.children.length) proof.textContent = "Live price comparison unavailable right now — check the model picker above for current prices.";
       }
 
       async function loadPrices() {
@@ -928,7 +988,16 @@
         if (e.key === "Enter") $("saveKeyBtn").click();
       });
       $("modelSearch").addEventListener("input", renderModels);
-      $("runBtn").addEventListener("click", runArena);
+      $("runBtn").addEventListener("click", () => {
+        try {
+          const q = new URLSearchParams();
+          q.set("models", [...state.selected].join(","));
+          const prompt = $("promptInput").value.trim();
+          if (prompt) q.set("prompt", prompt.slice(0, 500));
+          history.replaceState(null, "", location.pathname + "?" + q.toString());
+        } catch (e) { /* sharing is best-effort */ }
+        runArena();
+      });
       $("promptInput").addEventListener("keydown", (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === "Enter") runArena();
       });
